@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Autorização Melhor Envio — Convocação</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
+    h1 { font-size: 20px; margin-bottom: 4px; }
+    p  { margin: 12px 0; line-height: 1.5; }
+    .box { border: 1px solid #ccc; padding: 16px; border-radius: 8px; margin: 16px 0; }
+    label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+    input[readonly] { width: 100%; padding: 8px; font-family: ui-monospace, monospace; font-size: 13px; box-sizing: border-box; }
+    button { margin-top: 6px; padding: 6px 12px; cursor: pointer; }
+    .ok { color: #0a7a2b; }
+    .err { color: #b00020; }
+    .combo { font-size: 15px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Melhor Envio — autorização</h1>
+  <p id="status" class="ok">Lendo parâmetros…</p>
+
+  <div id="success" class="box" hidden>
+    <p>Copie o valor abaixo e cole no terminal onde rodou <code>melhor-envio auth login</code>:</p>
+    <label for="combo">code:state (cole isto)</label>
+    <input id="combo" class="combo" readonly>
+    <button data-target="combo">Copiar code:state</button>
+
+    <hr style="margin:16px 0;border:0;border-top:1px solid #eee">
+
+    <label for="code">code</label>
+    <input id="code" readonly>
+    <button data-target="code">Copiar code</button>
+
+    <label for="state" style="margin-top:8px">state</label>
+    <input id="state" readonly>
+    <button data-target="state">Copiar state</button>
+  </div>
+
+  <div id="failure" class="box" hidden>
+    <p class="err" id="errmsg"></p>
+    <p>Feche esta aba e rode <code>melhor-envio auth login</code> novamente no terminal.</p>
+  </div>
+
+  <script>
+    const q = new URLSearchParams(window.location.search);
+    const code = q.get('code');
+    const state = q.get('state');
+    const err = q.get('error') || q.get('error_description');
+    const status = document.getElementById('status');
+
+    if (err) {
+      status.hidden = true;
+      document.getElementById('failure').hidden = false;
+      document.getElementById('errmsg').textContent = 'Erro: ' + err;
+    } else if (code && state) {
+      status.hidden = true;
+      document.getElementById('success').hidden = false;
+      document.getElementById('code').value = code;
+      document.getElementById('state').value = state;
+      document.getElementById('combo').value = code + ':' + state;
+    } else {
+      status.className = 'err';
+      status.textContent = 'URL não contém code nem state. Rode o login novamente.';
+    }
+
+    document.querySelectorAll('button[data-target]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const input = document.getElementById(btn.dataset.target);
+        try {
+          await navigator.clipboard.writeText(input.value);
+          btn.textContent = '✓ copiado';
+          setTimeout(() => { btn.textContent = 'Copiar ' + btn.dataset.target; }, 1500);
+        } catch {
+          input.select();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
